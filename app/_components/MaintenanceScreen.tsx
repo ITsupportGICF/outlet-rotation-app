@@ -52,7 +52,7 @@ export default function MaintenanceScreen({
       <div className="glass glass-gold gloss relative w-full max-w-lg overflow-hidden p-8 text-center">
         <span
           className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full text-3xl"
-          style={{ background: "#fff6e0", color: "#6f5708" }}
+          style={{ background: "var(--tone-warn-bg)", color: "var(--tone-warn-text)" }}
           aria-hidden="true"
         >
           ⚙

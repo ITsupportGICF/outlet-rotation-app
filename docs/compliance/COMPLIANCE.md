@@ -115,7 +115,7 @@ These conclusions were reached without web research, because web search was bloc
 - **LGPL (`@img/sharp-libvips-*`):** comes with Next.js image tools. It is unmodified and dynamically used, with notice and a source link provided. The app doesn't use `next/image`; the package ships because Next.js depends on it.
 - **CC BY 4.0 (`caniuse-lite`):** attribution is provided on `/licenses`.
 - **Fonts:** none shipped. The CSS names Inter and Fraunces, but they are not bundled or downloaded (CSP blocks external fonts), so system fonts are used. No font licensing applies.
-- **Icons and images:** Unicode glyphs, plus the Microsoft four-square logo on the sign-in button. The logo is used to identify Microsoft sign-in. ⚖️ Confirm this meets Microsoft's brand guidelines for "Sign in with Microsoft".
+- **Icons and images:** Unicode glyphs and simple line icons drawn for the app (inline SVG, no icon library), plus the Microsoft four-square logo on the sign-in button. The logo is used to identify Microsoft sign-in. ⚖️ Confirm this meets Microsoft's brand guidelines for "Sign in with Microsoft".
 - **Trademarks:** "Goodwill" is used under Goodwill CFL's membership with Goodwill Industries International. ⚖️ Confirm the trademark attribution wording with GII brand guidelines.
 - **Services:** Microsoft Entra ID, Microsoft Graph (SharePoint and Exchange), Azure App Service and GitHub. These are covered by Goodwill's existing Microsoft and GitHub agreements. ⚖️ Confirm that the Microsoft Data Protection Addendum is in place, and that GitHub holds only code, not data.
 

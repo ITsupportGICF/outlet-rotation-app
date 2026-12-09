@@ -165,7 +165,7 @@ async function OutletInput({ outletId }: { outletId: string }) {
       {!openDay ? (
         <div
           className="rounded-xl px-4 py-3 text-sm"
-          style={{ background: "#fff6e0", border: "1px solid #f0d78a", color: "#7a5c05" }}
+          style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}
         >
           The day hasn&apos;t been started for {outlet.name} yet. A manager starts
           it in the Admin Center before rotations can be recorded.
@@ -241,7 +241,7 @@ function SetupNotice({ message }: { message?: string }) {
   return (
     <div
       className="rounded-2xl p-6 text-base"
-      style={{ background: "#fff6e0", border: "1px solid #f0d78a", color: "#7a5c05" }}
+      style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}
     >
       {message ??
         "SharePoint isn't connected yet. Once the site is configured and the lists are reachable, outlets and sections will appear here automatically."}

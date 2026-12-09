@@ -177,7 +177,7 @@ export default async function AdminCenterPage({
             {str(params.signedout) && (
               <div
                 className="mb-5 rounded-xl px-4 py-3 text-sm"
-                style={{ background: "#eaf5ec", border: "1px solid #b9dcc3", color: "#1c7a44" }}
+                style={{ background: "var(--tone-success-bg)", border: "1px solid var(--tone-success-border)", color: "var(--tone-success-text)" }}
               >
                 You&apos;ve signed out of the Admin Center. You&apos;re still
                 signed in to the app — sign in below to return to the Admin
@@ -187,7 +187,7 @@ export default async function AdminCenterPage({
             {str(params.relogin) && (
               <div
                 className="mb-5 rounded-xl px-4 py-3 text-sm"
-                style={{ background: "#fdf3d9", border: "1px solid #ecd591", color: "#6f5708" }}
+                style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}
               >
                 Your Admin Center session timed out. Please sign in again — any
                 unsaved changes on the previous screen weren&apos;t saved.
@@ -211,14 +211,14 @@ export default async function AdminCenterPage({
             {invite && (
               <div
                 className="mb-5 rounded-xl px-4 py-3 text-sm"
-                style={{ background: "#f4f9fd", border: "1px solid #cfe0f2", color: "#0b3d66" }}
+                style={{ background: "var(--tone-info-bg)", border: "1px solid var(--tone-info-border)", color: "var(--tone-info-text)" }}
               >
                 <strong>Invite link.</strong>{" "}
                 {emailed === "1"
                   ? "An email with this setup link was sent to the user. You can also share it directly:"
                   : "Email isn't set up (or the send failed), so copy this setup link and send it to the user:"}
                 <div style={{ marginTop: "6px", wordBreak: "break-all" }}>
-                  <a href={invite} style={{ color: "#155a94" }}>{invite}</a>
+                  <a href={invite} style={{ color: "var(--tone-info-text)" }}>{invite}</a>
                 </div>
               </div>
             )}
@@ -250,7 +250,7 @@ async function AdminWorkspace({
     return (
       <div
         className="rounded-2xl p-6 text-base"
-        style={{ background: "#fff6e0", border: "1px solid #f0d78a", color: "#7a5c05" }}
+        style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}
       >
         SharePoint isn&apos;t connected yet (site not configured, or the lists
         aren&apos;t reachable). Once that&apos;s in place, everything manages
@@ -367,7 +367,7 @@ async function OverviewTab({ outlet }: { outlet: Outlet }) {
         {openDay ? (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
-              <span className="chip" style={{ background: "#dff3e6", color: "#1c7a44" }}>OPEN</span>{" "}
+              <span className="chip" style={{ background: "var(--tone-success-bg)", color: "var(--tone-success-text)" }}>OPEN</span>{" "}
               Started {formatDateTimeFriendly(openDay.startedAt)}
               {openDay.startedByEmail ? ` by ${openDay.startedByEmail}` : ""}.
             </p>
@@ -460,7 +460,7 @@ async function RotationTab({ outlet, sec }: { outlet: Outlet; sec?: string }) {
           {view.nextSectionId && selected.id !== view.nextSectionId && (
             <div
               className="mb-4 rounded-xl px-4 py-3 text-sm"
-              style={{ background: "#fdf3d9", border: "1px solid #e8d08a", color: "#7a5c05" }}
+              style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}
             >
               {selected.name} isn&apos;t next in the rotation order —{" "}
               <strong>
@@ -601,7 +601,7 @@ async function SectionsTab({ outlet }: { outlet: Outlet }) {
                   </SubmitButton>
                 </form>
                 <form action={deleteSectionAction.bind(null, outlet.id, s.id)}>
-                  <ConfirmSubmitButton confirmLabel="Confirm remove" style={{ color: "#c23b3b" }} overlayLabel="Removing section…">Remove</ConfirmSubmitButton>
+                  <ConfirmSubmitButton confirmLabel="Confirm remove" style={{ color: "var(--tone-danger-text)" }} overlayLabel="Removing section…">Remove</ConfirmSubmitButton>
                 </form>
               </div>
             </div>
@@ -779,7 +779,7 @@ function LocationsTab({ outlets }: { outlets: Outlet[] }) {
             <form action={toggleOutletActiveAction.bind(null, o.id, !o.isActive)}>
               <SubmitButton
                 className="chip"
-                style={o.isActive ? { background: "#dff3e6", color: "#1c7a44", cursor: "pointer" } : { background: "rgba(255,255,255,0.08)", color: "rgba(226,235,245,0.72)", cursor: "pointer" }}
+                style={o.isActive ? { background: "var(--tone-success-bg)", color: "var(--tone-success-text)", cursor: "pointer" } : { background: "rgba(255,255,255,0.08)", color: "rgba(226,235,245,0.72)", cursor: "pointer" }}
                 overlayLabel="Updating outlet…"
               >
                 {o.isActive ? "Active" : "Inactive"}
@@ -914,11 +914,11 @@ function UserRow({ actor, user }: { actor: AdminUserRecord; user: AdminUserRecor
             {user.permissionLevel}
           </span>
           {!user.setupComplete ? (
-            <span className="chip" style={{ background: "#fdf3d9", color: "#6f5708" }}>Pending setup</span>
+            <span className="chip" style={{ background: "var(--tone-warn-bg)", color: "var(--tone-warn-text)" }}>Pending setup</span>
           ) : user.isActive ? (
-            <span className="chip" style={{ background: "#dff3e6", color: "#1c7a44" }}>Active</span>
+            <span className="chip" style={{ background: "var(--tone-success-bg)", color: "var(--tone-success-text)" }}>Active</span>
           ) : (
-            <span className="chip" style={{ background: "#fdecec", color: "#9c2c2c" }}>Inactive</span>
+            <span className="chip" style={{ background: "var(--tone-danger-bg)", color: "var(--tone-danger-text)" }}>Inactive</span>
           )}
         </div>
       </div>
@@ -976,7 +976,7 @@ function UserRow({ actor, user }: { actor: AdminUserRecord; user: AdminUserRecor
           )}
           {canDelete && (
             <form action={deleteUserAction.bind(null, user.itemId)}>
-              <ConfirmSubmitButton confirmLabel="Confirm delete" style={{ color: "#c23b3b" }} overlayLabel="Deleting…">Delete</ConfirmSubmitButton>
+              <ConfirmSubmitButton confirmLabel="Confirm delete" style={{ color: "var(--tone-danger-text)" }} overlayLabel="Deleting…">Delete</ConfirmSubmitButton>
             </form>
           )}
         </div>
@@ -1072,8 +1072,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Banner({ tone, children }: { tone: "ok" | "error"; children: React.ReactNode }) {
   const styles =
     tone === "ok"
-      ? { background: "#dff3e6", border: "1px solid #b6e3c6", color: "#1c7a44" }
-      : { background: "#fdecec", border: "1px solid #f3b9b9", color: "#9c2c2c" };
+      ? { background: "var(--tone-success-bg)", border: "1px solid var(--tone-success-border)", color: "var(--tone-success-text)" }
+      : { background: "var(--tone-danger-bg)", border: "1px solid var(--tone-danger-border)", color: "var(--tone-danger-text)" };
   return (
     <div className="mb-5 rounded-xl px-4 py-3 text-sm" style={styles}>
       {children}

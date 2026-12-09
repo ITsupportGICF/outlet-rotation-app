@@ -27,13 +27,13 @@ export type StatusStyle = {
 };
 
 const STATUS_STYLES: Record<PaceStatus, StatusStyle> = {
-  green: { bg: "#dff3e6", text: "#1c7a44", solid: "#1c7a44", label: "On pace" },
-  yellow: { bg: "#fdf3d9", text: "#6f5708", solid: "#d9a406", label: "Slightly behind" },
-  red: { bg: "#fdecec", text: "#c23b3b", solid: "#c23b3b", label: "Behind" },
+  green: { bg: "var(--tone-success-bg)", text: "var(--tone-success-text)", solid: "#1c7a44", label: "On pace" },
+  yellow: { bg: "var(--tone-warn-bg)", text: "var(--tone-warn-text)", solid: "#d9a406", label: "Slightly behind" },
+  red: { bg: "var(--tone-danger-bg)", text: "var(--tone-danger-text)", solid: "#c23b3b", label: "Behind" },
 };
 
 const NEUTRAL: StatusStyle = {
-  bg: "#e8f0fa",
+  bg: "rgba(255,255,255,0.08)",
   text: "rgba(226,235,245,0.72)",
   solid: "rgba(226,235,245,0.66)",
   label: "—",

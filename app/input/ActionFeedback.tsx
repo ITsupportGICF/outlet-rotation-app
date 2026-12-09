@@ -83,7 +83,7 @@ export default function ActionFeedback() {
       <div
         className="toast"
         role="alert"
-        style={{ background: "#fdecec", border: "1px solid #f3b9b9", color: "#9c2c2c" }}
+        style={{ background: "var(--tone-danger-bg)", border: "1px solid var(--tone-danger-border)", color: "var(--tone-danger-text)" }}
         onClick={() => setDismissedSig(sig)}
       >
         {RERROR[rerror] ?? "Something went wrong."}

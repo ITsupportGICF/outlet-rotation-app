@@ -34,7 +34,7 @@ export default async function AppHeader({ current }: { current: string }) {
       Skip to main content
     </a>
     <header className="glass-bar sticky top-0 z-30 mb-8">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 sm:px-8">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 sm:px-8">
         {/* Brand + subtle back */}
         <div className="flex items-center gap-3">
           <Link href="/home" className="flex items-center gap-2.5" aria-label="Outlet Rotation home">
@@ -56,8 +56,12 @@ export default async function AppHeader({ current }: { current: string }) {
           <BackButton />
         </div>
 
-        {/* Primary nav */}
-        <nav className="flex flex-1 flex-wrap items-center gap-1">
+        {/* Primary nav: its own scrollable row on phones and tablets, inline on
+            laptops. Same links, same order. */}
+        <nav
+          aria-label="Main"
+          className="nav-scroll order-last -mx-1 flex w-full items-center gap-1 overflow-x-auto px-1 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:overflow-visible lg:px-0"
+        >
           {NAV.map((item) => (
             <Link
               key={item.key}
@@ -71,7 +75,7 @@ export default async function AppHeader({ current }: { current: string }) {
         </nav>
 
         {/* Identity + sign out */}
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3">
           {session && (
             <div
               className="hidden items-center gap-2.5 py-1.5 pl-1.5 pr-4 md:flex glass glass-gold"

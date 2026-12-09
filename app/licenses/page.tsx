@@ -25,7 +25,7 @@ export default function LicensesPage() {
       <h2>Fonts, icons and images</h2>
       <ul>
         <li>The app ships no font files. Text uses the fonts already on your device (such as Segoe UI, Aptos or Georgia).</li>
-        <li>Icons are standard Unicode characters drawn by your device&apos;s fonts. Charts are drawn by the app.</li>
+        <li>Icons are simple line drawings made for the app, or standard Unicode characters drawn by your device&apos;s fonts. Charts are drawn by the app.</li>
         <li>The four-square Microsoft logo on the sign-in button is a trademark of Microsoft Corporation, used to identify Microsoft 365 sign-in.</li>
         <li>&ldquo;Goodwill&rdquo; and related names are trademarks of Goodwill Industries International, Inc.</li>
       </ul>

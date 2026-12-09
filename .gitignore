@@ -14,3 +14,60 @@ EntraMSkEYS.txt
 
 # Kill-switch enrolment QR: it contains the kill-switch secret. Never commit.
 Claude outputs/kill-switch-qr.png
+
+# AI agent skill installs (npx impeccable / npx skills). Local tooling only:
+# each agent gets its own folder of copied skills, none of it is app code.
+/.adal/
+/.agents/
+/.aider-desk/
+/.augment/
+/.autohand/
+/.bob/
+/.claude/
+/.codeartsdoer/
+/.codebuddy/
+/.codemaker/
+/.codestudio/
+/.codex/
+/.commandcode/
+/.continue/
+/.cortex/
+/.crush/
+/.devin/
+/.forge/
+/.goose/
+/.grok/
+/.hermes/
+/.iflow/
+/.impeccable/
+/.inferencesh/
+/.jazz/
+/.junie/
+/.kimchi/
+/.kiro/
+/.kode/
+/.lingma/
+/.mcpjam/
+/.minimax/
+/.moxby/
+/.mux/
+/.neovate/
+/.ona/
+/.openhands/
+/.pochi/
+/.posit/
+/.qoder/
+/.qwen/
+/.reasonix/
+/.roo/
+/.rovodev/
+/.tabnine/
+/.terramind/
+/.tinycloud/
+/.trae/
+/.vibe/
+/.windsurf/
+/.zcode/
+/.zencoder/
+/skills/
+/skills-lock.json

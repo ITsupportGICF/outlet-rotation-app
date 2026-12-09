@@ -117,10 +117,10 @@ export default function ConnectionCheckModal() {
                 style={{
                   background:
                     check.status === "ok"
-                      ? "#dff3e6"
+                      ? "var(--tone-success-bg)"
                       : check.status === "fail"
-                        ? "#fdecec"
-                        : "#e8f0fa",
+                        ? "var(--tone-danger-bg)"
+                        : "rgba(255,255,255,0.08)",
                 }}
                 aria-hidden="true"
               >
@@ -217,7 +217,7 @@ function Row({
       <span style={{ color: "rgba(226,235,245,0.72)" }}>{label}</span>
       <span
         className="font-semibold"
-        style={{ color: good ? "#1c7a44" : bad ? "#c23b3b" : "#ffffff" }}
+        style={{ color: good ? "var(--tone-success-text)" : bad ? "var(--tone-danger-text)" : "#ffffff" }}
       >
         {value}
       </span>

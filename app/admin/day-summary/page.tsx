@@ -181,11 +181,11 @@ function SummaryBody({ summary }: { summary: EndOfDaySummary }) {
                       {c.goal <= 0 ? (
                         <span style={{ color: "rgba(226,235,245,0.66)" }}>—</span>
                       ) : c.goalMet ? (
-                        <span className="chip" style={{ background: "#dff3e6", color: "#1c7a44" }}>
+                        <span className="chip" style={{ background: "var(--tone-success-bg)", color: "var(--tone-success-text)" }}>
                           Met
                         </span>
                       ) : (
-                        <span className="chip" style={{ background: "#fdf3d9", color: "#6f5708" }}>
+                        <span className="chip" style={{ background: "var(--tone-warn-bg)", color: "var(--tone-warn-text)" }}>
                           {c.totalQuantity}/{c.goal}
                         </span>
                       )}

@@ -28,16 +28,16 @@ import AppHeader from "@/app/_components/AppHeader";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const GROUP_COLORS: Record<string, { bg: string; fg: string }> = {
-  Rotations: { bg: "#dff3e6", fg: "#1c7a44" },
-  "Operating Day": { bg: "#e3eefb", fg: "#155a94" },
-  "Admin Access": { bg: "#eee8fb", fg: "#5b3fa6" },
-  Sections: { bg: "#fdf3d9", fg: "#6f5708" },
-  "Mix & Goals": { bg: "#fdf3d9", fg: "#6f5708" },
-  Settings: { bg: "#e9eef3", fg: "#3d5368" },
-  Locations: { bg: "#e9eef3", fg: "#3d5368" },
-  Users: { bg: "#eee8fb", fg: "#5b3fa6" },
-  System: { bg: "#fdecec", fg: "#b42318" },
-  Other: { bg: "#e9eef3", fg: "#3d5368" },
+  Rotations: { bg: "var(--tone-success-bg)", fg: "var(--tone-success-text)" },
+  "Operating Day": { bg: "var(--tone-info-bg)", fg: "var(--tone-info-text)" },
+  "Admin Access": { bg: "rgba(167,139,250,0.15)", fg: "#d6c8ff" },
+  Sections: { bg: "var(--tone-warn-bg)", fg: "var(--tone-warn-text)" },
+  "Mix & Goals": { bg: "var(--tone-warn-bg)", fg: "var(--tone-warn-text)" },
+  Settings: { bg: "rgba(255,255,255,0.08)", fg: "#dbe4ee" },
+  Locations: { bg: "rgba(255,255,255,0.08)", fg: "#dbe4ee" },
+  Users: { bg: "rgba(167,139,250,0.15)", fg: "#d6c8ff" },
+  System: { bg: "var(--tone-danger-bg)", fg: "var(--tone-danger-text)" },
+  Other: { bg: "rgba(255,255,255,0.08)", fg: "#dbe4ee" },
 };
 const WARN_TYPES = new Set([
   "Section Skipped (Override)",
@@ -255,7 +255,7 @@ export default async function EventLogPage({
                   {rows.map((e) => {
                     const group = eventGroup(e.type);
                     const c = WARN_TYPES.has(e.type)
-                      ? { bg: "#fdecec", fg: "#b42318" }
+                      ? { bg: "var(--tone-danger-bg)", fg: "var(--tone-danger-text)" }
                       : (GROUP_COLORS[group] ?? GROUP_COLORS.Other);
                     const when = new Date(e.at);
                     return (
@@ -324,7 +324,7 @@ function Notice({ children }: { children: React.ReactNode }) {
   return (
     <div
       className="mb-4 rounded-xl px-4 py-3 text-sm"
-      style={{ background: "#fff6e0", border: "1px solid #f0d78a", color: "#7a5c05" }}
+      style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}
     >
       {children}
     </div>

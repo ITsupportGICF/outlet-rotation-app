@@ -41,7 +41,7 @@ export default function ErrorPanel({
       <div className="glass glass-gold gloss relative w-full max-w-md overflow-hidden p-10 text-center">
         <span
           className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl text-2xl"
-          style={{ background: "#fdecec", color: "#c23b3b" }}
+          style={{ background: "var(--tone-danger-bg)", color: "var(--tone-danger-text)" }}
           aria-hidden="true"
         >
           !

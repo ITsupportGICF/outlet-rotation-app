@@ -30,8 +30,8 @@ function Result({ state }: { state: MaintenanceResult }) {
       className="mb-4 rounded-xl px-4 py-3 text-sm"
       style={
         state.ok
-          ? { background: "#eaf5ec", border: "1px solid #b9dcc3", color: "#1c7a44" }
-          : { background: "#fdecec", border: "1px solid #f3b9b9", color: "#9c2c2c" }
+          ? { background: "var(--tone-success-bg)", border: "1px solid var(--tone-success-border)", color: "var(--tone-success-text)" }
+          : { background: "var(--tone-danger-bg)", border: "1px solid var(--tone-danger-border)", color: "var(--tone-danger-text)" }
       }
     >
       {state.message}
@@ -65,7 +65,7 @@ export default function MaintenanceControls({
         className="mb-5 rounded-xl px-4 py-3 text-sm"
         style={
           isOn
-            ? { background: "#fff6e0", border: "1px solid #f0d78a", color: "#7a5c05" }
+            ? { background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }
             : { background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "rgba(226,235,245,0.80)" }
         }
       >

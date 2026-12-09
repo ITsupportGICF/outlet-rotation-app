@@ -456,7 +456,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-4 rounded-xl px-4 py-3 text-sm" style={{ background: "#fff6e0", border: "1px solid #f0d78a", color: "#7a5c05" }}>
+    <div className="mb-4 rounded-xl px-4 py-3 text-sm" style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}>
       {children}
     </div>
   );
@@ -564,11 +564,11 @@ function ComparisonCard({
 }
 
 const STATUS: Record<LocationReview["status"], { label: string; bg: string; fg: string; icon: string }> = {
-  attention: { label: "Needs attention", bg: "#fdecec", fg: "#b42318", icon: "!" },
-  watch: { label: "Slipping", bg: "#fdf3d9", fg: "#6f5708", icon: "▼" },
-  improving: { label: "Improving", bg: "#dff3e6", fg: "#1c7a44", icon: "▲" },
-  "on-track": { label: "On track", bg: "#e3eefb", fg: "#155a94", icon: "✓" },
-  "no-data": { label: "Not enough data", bg: "#e9eef3", fg: "#3d5368", icon: "…" },
+  attention: { label: "Needs attention", bg: "var(--tone-danger-bg)", fg: "var(--tone-danger-text)", icon: "!" },
+  watch: { label: "Slipping", bg: "var(--tone-warn-bg)", fg: "var(--tone-warn-text)", icon: "▼" },
+  improving: { label: "Improving", bg: "var(--tone-success-bg)", fg: "var(--tone-success-text)", icon: "▲" },
+  "on-track": { label: "On track", bg: "var(--tone-info-bg)", fg: "var(--tone-info-text)", icon: "✓" },
+  "no-data": { label: "Not enough data", bg: "rgba(255,255,255,0.08)", fg: "#dbe4ee", icon: "…" },
 };
 
 function LocationCard({
@@ -623,9 +623,9 @@ function Mini({ label, value }: { label: string; value: string }) {
 
 function StatusPill({ tone }: { tone: "good" | "attention" | "info" }) {
   const map = {
-    attention: { bg: "#fdecec", fg: "#b42318", label: "Follow up", icon: "!" },
-    good: { bg: "#dff3e6", fg: "#1c7a44", label: "Positive", icon: "▲" },
-    info: { bg: "#e3eefb", fg: "#155a94", label: "Note", icon: "i" },
+    attention: { bg: "var(--tone-danger-bg)", fg: "var(--tone-danger-text)", label: "Follow up", icon: "!" },
+    good: { bg: "var(--tone-success-bg)", fg: "var(--tone-success-text)", label: "Positive", icon: "▲" },
+    info: { bg: "var(--tone-info-bg)", fg: "var(--tone-info-text)", label: "Note", icon: "i" },
   }[tone];
   return (
     <span className="chip shrink-0" style={{ background: map.bg, color: map.fg, minWidth: 92, justifyContent: "center" }}>

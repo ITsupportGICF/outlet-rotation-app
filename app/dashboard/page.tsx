@@ -128,7 +128,7 @@ function DashboardNotice({
         </div>
         <div
           className="rounded-2xl p-6 text-base"
-          style={{ background: "#fff6e0", border: "1px solid #f0d78a", color: "#7a5c05" }}
+          style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}
         >
           {children}
         </div>
