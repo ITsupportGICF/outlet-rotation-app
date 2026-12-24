@@ -71,3 +71,5 @@ Claude outputs/kill-switch-qr.png
 /.zencoder/
 /skills/
 /skills-lock.json
+# The installers keep the real skill files here (the agent folders link to it).
+/data/skills/

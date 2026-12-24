@@ -16,12 +16,29 @@ import "server-only";
 
 import {
   type GraphListItem,
+  GraphApiError,
   graphGetAll,
   graphPost,
   graphPatch,
 } from "@/lib/graph/client";
 import { listContext } from "@/lib/graph/lists";
 import { sendAppMail } from "@/lib/graph/mail";
+import { logEvent } from "@/lib/graph/event-log";
+
+const KIND_LABEL: Record<NotificationKind, string> = {
+  endOfDay: "End of Day",
+  configChange: "Configuration change",
+  override: "Override",
+  undo: "Undo",
+};
+
+/** Status, code and message of a failure — never recipients or email content. */
+function describeError(err: unknown): string {
+  if (err instanceof GraphApiError) {
+    return `${err.status}${err.code ? ` ${err.code}` : ""}: ${err.message}`.slice(0, 400);
+  }
+  return err instanceof Error ? err.message.slice(0, 400) : "unknown error";
+}
 
 export type NotificationKind = "endOfDay" | "configChange" | "override" | "undo";
 
@@ -82,8 +99,10 @@ export async function getNotificationSettings(): Promise<NotificationSettings> {
       configChange: f.EnableConfigChange ?? true,
       override: f.EnableOverride ?? true,
     };
-  } catch {
-    // List not created yet, or unreachable — treat as "not configured".
+  } catch (err) {
+    // List not created yet, or unreachable — treat as "not configured", but
+    // say so in the server log, or every email silently stops.
+    console.error("[notify] could not read NotificationSettings:", describeError(err));
     return DEFAULTS;
   }
 }
@@ -135,15 +154,31 @@ export async function notify(
         : kind === "configChange"
           ? s.configChange
           : s.override;
-    if (!enabled || !s.fromMailbox || s.recipients.length === 0) return;
+    if (!enabled) return;
+    if (!s.fromMailbox || s.recipients.length === 0) {
+      console.warn(
+        `[notify] ${KIND_LABEL[kind]} email skipped: ${
+          !s.fromMailbox ? "no From mailbox" : "no recipients"
+        } in Admin Center → Notifications.`,
+      );
+      return;
+    }
     await sendAppMail({
       from: s.fromMailbox,
       to: s.recipients,
       subject,
       html,
     });
-  } catch {
-    // Never let a notification failure affect the action that triggered it.
+  } catch (err) {
+    // Never let a notification failure affect the action that triggered it —
+    // but never hide it either: the server log and the Admin Event Log both
+    // record why, so a stopped email is noticed and diagnosable the same day.
+    const reason = describeError(err);
+    console.error(`[notify] ${KIND_LABEL[kind]} email not sent:`, reason);
+    logEvent({
+      type: "Email Not Sent",
+      details: `${KIND_LABEL[kind]} email "${subject.slice(0, 120)}" was not sent. Microsoft 365 said: ${reason}`,
+    });
   }
 }
 

@@ -54,6 +54,7 @@ export const EVENT_GROUPS = [
       "Maintenance Mode Off",
       "Kill Switch Engaged",
       "Kill Switch Released",
+      "Email Not Sent",
     ],
   },
 ] as const;

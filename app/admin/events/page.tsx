@@ -46,6 +46,7 @@ const WARN_TYPES = new Set([
   "Account Deleted",
   "Section Removed",
   "Kill Switch Engaged",
+  "Email Not Sent",
 ]);
 
 const dateFmt = new Intl.DateTimeFormat("en-US", {
