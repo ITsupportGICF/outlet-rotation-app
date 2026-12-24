@@ -12,7 +12,7 @@ import { getOutletSettings } from "@/lib/graph/outlet-settings";
 import { getOutletDayView } from "@/lib/graph/day-view";
 import { getOpenOperatingDay } from "@/lib/graph/operating-days";
 import { getDayGoals } from "@/lib/graph/operating-day-goals";
-import { getNotificationSettings } from "@/lib/graph/notifications";
+import { getNotificationSettings, recipientList } from "@/lib/graph/notifications";
 import { rotationSequence } from "@/lib/rotation";
 import { getCurrentAdminUser } from "@/lib/auth/current-admin";
 import { readMaintenanceState } from "@/lib/graph/app-control";
@@ -50,6 +50,8 @@ import {
   saveSectionMixAction,
   saveRotationOrderAction,
   saveNotificationSettingsAction,
+  addNotificationRecipientAction,
+  removeNotificationRecipientAction,
   startDayAction,
   endDayAction,
   manualRotationAction,
@@ -75,6 +77,8 @@ const MSG: Record<string, string> = {
   goals_saved: "Daily goals saved.",
   goals_applied: "Today's open day now uses these goals.",
   notifications_saved: "Notification settings saved.",
+  recipient_added: "Recipient added.",
+  recipient_removed: "Recipient removed.",
   settings_saved: "Operating settings saved.",
   day_started: "Day started.",
   day_ended: "Day ended.",
@@ -103,6 +107,10 @@ const RERROR: Record<string, string> = {
   order_conflict:
     "That position number is already used by another section — each position must be unique across sections.",
   order_invalid: "Please fix the rotation order and save again.",
+  invalid_email: "That doesn't look like a valid email address. Check it and try again.",
+  duplicate_email: "That address is already a recipient.",
+  recipients_unavailable:
+    "The recipient list couldn't be updated right now, so nothing was changed. Please try again.",
   user_error: "That action couldn't be completed.",
   error: "Something went wrong. Please try again.",
 };
@@ -987,56 +995,131 @@ function UserRow({ actor, user }: { actor: AdminUserRecord; user: AdminUserRecor
 
 async function NotificationsTab() {
   const s = await getNotificationSettings();
+  const recipients = recipientList(s.recipientsRaw);
   return (
-    <Card title="Email notifications">
-      <p className="mb-5 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
-        The app sends these emails itself — set who receives them and which
-        mailbox they come from. Changes take effect immediately.
-      </p>
-      <form action={saveNotificationSettingsAction} className="space-y-4">
-        <Field label="Send from — the mailbox the app sends as">
-          <input
-            name="fromMailbox"
-            type="email"
-            defaultValue={s.fromMailbox}
-            placeholder="e.g. outlet-rotation@goodwillcfl.org"
-            className="field-input"
-          />
-        </Field>
-        <Field label="Recipients — comma or semicolon separated">
-          <input
-            name="recipients"
-            defaultValue={s.recipientsRaw}
-            placeholder="SAdhikari@goodwillcfl.org; zthorpe@goodwillcfl.org"
-            className="field-input"
-          />
-        </Field>
+    <div className="space-y-6">
+      <Card title="Email recipients">
+        <p className="mb-5 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
+          Everyone listed here receives the emails turned on below. Add one
+          address at a time; changes take effect immediately.
+        </p>
 
-        <div className="space-y-2 pt-1">
-          <p className="field-label">Send an email when…</p>
-          <label className="flex items-center gap-2 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
-            <input type="checkbox" name="enableEndOfDay" defaultChecked={s.endOfDay} /> A day is ended (End-of-Day summary)
+        <form
+          action={addNotificationRecipientAction}
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+        >
+          <label className="block min-w-0 flex-1">
+            <span className="field-label">Add a recipient</span>
+            <input
+              name="email"
+              type="email"
+              required
+              maxLength={254}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="name@goodwillcfl.org"
+              className="field-input"
+            />
           </label>
-          <label className="flex items-center gap-2 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
-            <input type="checkbox" name="enableConfigChange" defaultChecked={s.configChange} /> A section or its mix is added, removed, or changed
-          </label>
-          <label className="flex items-center gap-2 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
-            <input type="checkbox" name="enableOverride" defaultChecked={s.override} /> A section is overridden (skipped)
-          </label>
+          <SubmitButton className="btn btn-primary btn-md" overlayLabel="Adding…">
+            Add email
+          </SubmitButton>
+        </form>
+
+        <div className="mt-6 mb-3 flex items-center gap-2">
+          <h3 className="field-label" style={{ margin: 0, fontFamily: "var(--font-sans)" }}>
+            Current recipients
+          </h3>
+          <span className="chip" style={{ background: "rgba(255,255,255,0.08)", color: "#dbe4ee" }}>
+            {recipients.length}
+          </span>
         </div>
 
-        <SubmitButton className="btn btn-primary btn-md" overlayLabel="Saving…">
-          Save notification settings
-        </SubmitButton>
-        <p className="text-xs" style={{ color: "rgba(226,235,245,0.66)" }}>
+        {recipients.length === 0 ? (
+          <div
+            className="rounded-xl px-4 py-5 text-center text-sm"
+            style={{ background: "rgba(255,255,255,0.04)", border: "1px dashed rgba(255,255,255,0.16)", color: "rgba(226,235,245,0.72)" }}
+          >
+            No recipients yet. Emails are paused until you add at least one.
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Email recipients">
+            {recipients.map((email) => (
+              <li key={email.toLowerCase()} className="glass flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold uppercase"
+                  style={{ background: "rgba(245,196,81,0.14)", color: "#ffe08a", boxShadow: "inset 0 0 0 1px rgba(245,196,81,0.3)" }}
+                >
+                  {email.charAt(0)}
+                </span>
+                <span className="min-w-0 flex-1 basis-48 text-sm font-medium [overflow-wrap:anywhere]" style={{ color: "#ffffff" }}>
+                  {/* On a narrow card, break before the @ rather than mid-name. */}
+                  {email.slice(0, email.lastIndexOf("@"))}
+                  <wbr />
+                  {email.slice(email.lastIndexOf("@"))}
+                </span>
+                <form action={removeNotificationRecipientAction} className="ml-auto shrink-0">
+                  <input type="hidden" name="email" value={email} />
+                  <ConfirmSubmitButton
+                    confirmLabel="Confirm remove"
+                    style={{ color: "var(--tone-danger-text)" }}
+                    overlayLabel="Removing…"
+                  >
+                    Remove email<span className="sr-only"> {email}</span>
+                  </ConfirmSubmitButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <p className="mt-4 text-xs" style={{ color: "rgba(226,235,245,0.66)" }}>
           Use Goodwill work addresses only. These emails contain store results and staff
-          email addresses, so they are for internal recipients. Leave recipients or the
-          sending mailbox blank to pause all emails.
-          Sending requires the one-time Mail.Send setup (see
-          docs/email-setup.md).
+          email addresses, so they are for internal recipients.
         </p>
-      </form>
-    </Card>
+      </Card>
+
+      <Card title="Email notifications">
+        <p className="mb-5 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
+          The app sends these emails itself — choose the mailbox they come from and
+          which ones are sent. Changes take effect immediately.
+        </p>
+        <form action={saveNotificationSettingsAction} className="space-y-4">
+          <Field label="Send from — the mailbox the app sends as">
+            <input
+              name="fromMailbox"
+              type="email"
+              defaultValue={s.fromMailbox}
+              placeholder="e.g. outlet-rotation@goodwillcfl.org"
+              className="field-input"
+            />
+          </Field>
+
+          <div className="space-y-2 pt-1">
+            <p className="field-label">Send an email when…</p>
+            <label className="flex items-center gap-2 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
+              <input type="checkbox" name="enableEndOfDay" defaultChecked={s.endOfDay} /> A day is ended (End-of-Day summary)
+            </label>
+            <label className="flex items-center gap-2 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
+              <input type="checkbox" name="enableConfigChange" defaultChecked={s.configChange} /> A section or its mix is added, removed, or changed
+            </label>
+            <label className="flex items-center gap-2 text-sm" style={{ color: "rgba(226,235,245,0.72)" }}>
+              <input type="checkbox" name="enableOverride" defaultChecked={s.override} /> A section is overridden (skipped)
+            </label>
+          </div>
+
+          <SubmitButton className="btn btn-primary btn-md" overlayLabel="Saving…">
+            Save notification settings
+          </SubmitButton>
+          <p className="text-xs" style={{ color: "rgba(226,235,245,0.66)" }}>
+            Leave the sending mailbox blank, or remove every recipient, to pause all
+            emails. Sending requires the one-time Mail.Send setup (see
+            docs/email-setup.md).
+          </p>
+        </form>
+      </Card>
+    </div>
   );
 }
 

@@ -80,13 +80,38 @@ function parseRecipients(raw: string): string[] {
     .filter((s) => s.includes("@"));
 }
 
+/**
+ * The recipients as a clean list for display and editing: same parsing as
+ * sending uses, with repeats removed (case-insensitive, first spelling kept).
+ */
+export function recipientList(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const address of parseRecipients(raw)) {
+    const key = address.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(address);
+  }
+  return out;
+}
+
+/** Read the single settings row. Throws if SharePoint can't be read. */
+async function readSettingsRow(): Promise<{
+  siteId: string;
+  listId: string;
+  row: GraphListItem<SettingsFields> | null;
+}> {
+  const { siteId, listId } = await listContext("notificationSettings");
+  const items = await graphGetAll<GraphListItem<SettingsFields>>(
+    `/sites/${siteId}/lists/${listId}/items?$expand=fields&$top=1`,
+  );
+  return { siteId, listId, row: items[0] ?? null };
+}
+
 export async function getNotificationSettings(): Promise<NotificationSettings> {
   try {
-    const { siteId, listId } = await listContext("notificationSettings");
-    const items = await graphGetAll<GraphListItem<SettingsFields>>(
-      `/sites/${siteId}/lists/${listId}/items?$expand=fields&$top=1`,
-    );
-    const row = items[0];
+    const { row } = await readSettingsRow();
     if (!row) return DEFAULTS;
     const f = row.fields;
     const recipientsRaw = f.Recipients ?? "";
@@ -107,32 +132,79 @@ export async function getNotificationSettings(): Promise<NotificationSettings> {
   }
 }
 
+/**
+ * Save the sending settings. Recipients are managed one at a time (below);
+ * when `recipientsRaw` is left out the saved recipients are kept as they are.
+ * Reads strictly: if the current row can't be read, nothing is written, so a
+ * passing SharePoint hiccup can never wipe the recipients or add a second row.
+ */
 export async function saveNotificationSettings(input: {
   fromMailbox: string;
-  recipientsRaw: string;
+  recipientsRaw?: string;
   endOfDay: boolean;
   configChange: boolean;
   override: boolean;
 }): Promise<void> {
-  const { siteId, listId } = await listContext("notificationSettings");
-  const existing = await getNotificationSettings();
+  const { siteId, listId, row } = await readSettingsRow();
   const fields: SettingsFields & { Title: string } = {
     Title: "Notifications",
     FromMailbox: input.fromMailbox.trim(),
-    Recipients: input.recipientsRaw.trim(),
+    Recipients: (input.recipientsRaw ?? row?.fields.Recipients ?? "").trim(),
     EnableEndOfDay: input.endOfDay,
     EnableConfigChange: input.configChange,
     EnableOverride: input.override,
   };
 
-  if (existing.itemId) {
-    await graphPatch(
-      `/sites/${siteId}/lists/${listId}/items/${existing.itemId}/fields`,
-      fields,
-    );
+  if (row) {
+    await graphPatch(`/sites/${siteId}/lists/${listId}/items/${row.id}/fields`, fields);
   } else {
     await graphPost(`/sites/${siteId}/lists/${listId}/items`, { fields });
   }
+}
+
+/**
+ * Write a new recipient list to the same Recipients column, in the same
+ * "a@x.org; b@y.org" format the app has always used, so sending is unchanged.
+ */
+async function writeRecipients(
+  ctx: { siteId: string; listId: string; row: GraphListItem<SettingsFields> | null },
+  list: string[],
+): Promise<void> {
+  const Recipients = list.join("; ");
+  if (ctx.row) {
+    await graphPatch(`/sites/${ctx.siteId}/lists/${ctx.listId}/items/${ctx.row.id}/fields`, {
+      Recipients,
+    });
+  } else {
+    await graphPost(`/sites/${ctx.siteId}/lists/${ctx.listId}/items`, {
+      fields: { Title: "Notifications", Recipients },
+    });
+  }
+}
+
+/** Add one recipient. "duplicate" if that address is already on the list. */
+export async function addNotificationRecipient(
+  email: string,
+): Promise<"added" | "duplicate"> {
+  const ctx = await readSettingsRow();
+  const list = recipientList(ctx.row?.fields.Recipients ?? "");
+  const address = email.trim();
+  if (list.some((a) => a.toLowerCase() === address.toLowerCase())) return "duplicate";
+  await writeRecipients(ctx, [...list, address]);
+  return "added";
+}
+
+/** Remove one recipient (any spelling of it). "not_found" if it wasn't there. */
+export async function removeNotificationRecipient(
+  email: string,
+): Promise<"removed" | "not_found"> {
+  const ctx = await readSettingsRow();
+  const list = recipientList(ctx.row?.fields.Recipients ?? "");
+  const key = email.trim().toLowerCase();
+  const next = list.filter((a) => a.toLowerCase() !== key);
+  if (next.length === list.length) return "not_found";
+  await writeRecipients(ctx, next);
+  return "removed";
 }
 
 /**

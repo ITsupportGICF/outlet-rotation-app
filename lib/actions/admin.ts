@@ -47,7 +47,11 @@ import {
   listGoalsForOutlet,
 } from "@/lib/graph/commodity-goals";
 import { appendConfigChange } from "@/lib/graph/config-change-log";
-import { saveNotificationSettings } from "@/lib/graph/notifications";
+import {
+  saveNotificationSettings,
+  addNotificationRecipient,
+  removeNotificationRecipient,
+} from "@/lib/graph/notifications";
 import {
   getOutletSettings,
   saveOutletSettings,
@@ -775,7 +779,9 @@ export async function saveNotificationSettingsAction(
   await requireAdminSession();
   await saveNotificationSettings({
     fromMailbox: String(formData.get("fromMailbox") ?? ""),
-    recipientsRaw: String(formData.get("recipients") ?? ""),
+    // Recipients are added and removed one at a time now; keep them unless an
+    // older form still posts the whole list.
+    recipientsRaw: formData.has("recipients") ? String(formData.get("recipients")) : undefined,
     endOfDay: formData.get("enableEndOfDay") === "on",
     configChange: formData.get("enableConfigChange") === "on",
     override: formData.get("enableOverride") === "on",
@@ -790,6 +796,47 @@ export async function saveNotificationSettingsAction(
   });
   revalidateAll();
   redirect(adminUrl("", { status: "notifications_saved", tab: "notifications" }));
+}
+
+const recipientSchema = z.email().max(254);
+
+/** Add one email recipient (Admin Center → Notifications). */
+export async function addNotificationRecipientAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
+  const parsed = recipientSchema.safeParse(String(formData.get("email") ?? "").trim());
+  if (!parsed.success) {
+    redirect(adminUrl("", { rerror: "invalid_email", tab: "notifications" }));
+  }
+  let result: "added" | "duplicate";
+  try {
+    result = await addNotificationRecipient(parsed.data);
+  } catch {
+    redirect(adminUrl("", { rerror: "recipients_unavailable", tab: "notifications" }));
+  }
+  if (result === "duplicate") {
+    redirect(adminUrl("", { rerror: "duplicate_email", tab: "notifications" }));
+  }
+  logEvent({ type: "Notification Settings Saved", details: `Recipient added: ${parsed.data}` });
+  revalidateAll();
+  redirect(adminUrl("", { status: "recipient_added", tab: "notifications" }));
+}
+
+/** Remove one email recipient (Admin Center → Notifications). */
+export async function removeNotificationRecipientAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) redirect(adminUrl("", { tab: "notifications" }));
+  let result: "removed" | "not_found";
+  try {
+    result = await removeNotificationRecipient(email);
+  } catch {
+    redirect(adminUrl("", { rerror: "recipients_unavailable", tab: "notifications" }));
+  }
+  if (result === "removed") {
+    logEvent({ type: "Notification Settings Saved", details: `Recipient removed: ${email}` });
+  }
+  revalidateAll();
+  redirect(adminUrl("", { status: "recipient_removed", tab: "notifications" }));
 }
 
 // ---------------------------------------------------------------------------
