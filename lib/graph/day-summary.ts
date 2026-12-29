@@ -351,6 +351,8 @@ export async function getWeekToDateReports(
   outletId: string,
   todayDayId: string,
   todaySummary: EndOfDaySummary,
+  /** Lets a caller building several emails reuse summaries it already read. */
+  getSummary: (dayId: string) => Promise<EndOfDaySummary> = getEndOfDaySummary,
 ): Promise<DailyReport[]> {
   const today = toDailyReport(todaySummary, true);
   const monday = mondayOfWeek(today.date);
@@ -362,7 +364,7 @@ export async function getWeekToDateReports(
     return date >= monday && date < today.date;
   });
 
-  const summaries = await Promise.all(earlier.map((d) => getEndOfDaySummary(d.id)));
+  const summaries = await Promise.all(earlier.map((d) => getSummary(d.id)));
 
   const bestByDate = new Map<string, EndOfDaySummary>();
   for (const s of summaries) {
@@ -689,3 +691,61 @@ export function buildWeeklyEndOfDayEmailHtml(reports: DailyReport[]): string {
       <tr><td style="padding:0 0 8px;">&nbsp;</td></tr>`,
   );
 }
+
+/* ------------------------------------------------------------------------- */
+/* The End-of-Day email, exactly as End Day sends it                          */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * Subject + body of a closed day's End-of-Day email. One function for both
+ * End Day and Admin Center → EOD Emails → Resend, so a resent email is the
+ * same email the store would have received that evening:
+ *  - Week to date: Monday's email holds Monday only; each later day adds
+ *    itself. If the earlier days can't be read, today's report alone is used.
+ */
+export async function buildEndOfDayEmail(
+  outletId: string,
+  dayId: string,
+  summary: EndOfDaySummary,
+  getSummary: (dayId: string) => Promise<EndOfDaySummary> = getEndOfDaySummary,
+): Promise<{ subject: string; html: string; dateLabel: string }> {
+  const dateLabel = formatDateFriendly(summary.operatingDate);
+  const timeRange = timeRangeOf(summary);
+  let html = buildEndOfDayEmailHtml(summary, { dateLabel, timeRange });
+  try {
+    const week = await getWeekToDateReports(outletId, dayId, summary, getSummary);
+    if (week.length > 1) html = buildWeeklyEndOfDayEmailHtml(week);
+  } catch {
+    // Keep the single-day email.
+  }
+  return {
+    subject: `End of Day — ${summary.outletName} — ${dateLabel}`,
+    html,
+    dateLabel,
+  };
+}
+
+/** A short test email in the same style, so delivery can be checked any time. */
+export function buildTestEmailHtml(input: { fromMailbox: string; sentBy: string; sentAt: string }): string {
+  const rows = [
+    { label: "Sent from", value: input.fromMailbox },
+    { label: "Sent by", value: input.sentBy },
+    { label: "Sent at", value: input.sentAt },
+  ]
+    .map(
+      (r, i) => `<tr>
+        <td style="padding:12px 18px;background:${i % 2 === 0 ? "#f4f9fd" : "#ffffff"};color:#5b7994;font-size:13px;width:150px;border-top:1px solid #e6eef6;">${escapeHtml(r.label)}</td>
+        <td style="padding:12px 18px;background:${i % 2 === 0 ? "#f4f9fd" : "#ffffff"};color:#0b3d66;font-size:14px;font-weight:600;border-top:1px solid #e6eef6;">${escapeHtml(r.value)}</td>
+      </tr>`,
+    )
+    .join("");
+  return emailShell(
+    { title: "Test email", subtitle: "End-of-Day email delivery check" },
+    `<tr><td style="padding:24px 24px 8px;">
+        <p style="margin:0 0 12px;color:#0b3d66;font-size:15px;font-weight:600;">If you can read this, the Outlet Rotation App can send email to you. End-of-Day reports use the same mailbox and the same connection.</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e6eef6;border-radius:12px;overflow:hidden;">${rows}</table>
+        <p style="margin:14px 0 4px;color:#8ba5ba;font-size:12px;">This is a test only. No store data is included and nothing in the app was changed.</p>
+      </td></tr>`,
+  );
+}
+

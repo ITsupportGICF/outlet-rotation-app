@@ -23,6 +23,7 @@ export default function SubmitButton({
   overlayLabel = "Working…",
   overlay = true,
   formAction,
+  disabled = false,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -35,6 +36,8 @@ export default function SubmitButton({
    * inputs. Omit to use the form's own action.
    */
   formAction?: (formData: FormData) => void | Promise<void>;
+  /** Keep the button unavailable (e.g. until required settings exist). */
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
 
@@ -43,7 +46,7 @@ export default function SubmitButton({
       <button
         type="submit"
         formAction={formAction}
-        disabled={pending}
+        disabled={pending || disabled}
         className={className}
         style={style}
       >

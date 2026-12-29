@@ -55,6 +55,8 @@ export const EVENT_GROUPS = [
       "Kill Switch Engaged",
       "Kill Switch Released",
       "Email Not Sent",
+      "Test Email Sent",
+      "End-of-Day Email Resent",
     ],
   },
 ] as const;

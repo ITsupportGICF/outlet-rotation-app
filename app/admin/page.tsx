@@ -51,13 +51,15 @@ import {
   saveRotationOrderAction,
   saveNotificationSettingsAction,
   addNotificationRecipientAction,
+  sendTestEmailAction,
+  resendEndOfDayEmailsAction,
   removeNotificationRecipientAction,
   startDayAction,
   endDayAction,
   manualRotationAction,
   adminSignOutAction,
 } from "@/lib/actions/admin";
-import { formatDateTimeFriendly, parseTimeOfDay } from "@/lib/time";
+import { etDateString, formatDateTimeFriendly, parseTimeOfDay } from "@/lib/time";
 import Ambient from "@/app/_components/Ambient";
 import AppHeader from "@/app/_components/AppHeader";
 import SubmitButton from "@/app/_components/SubmitButton";
@@ -79,6 +81,8 @@ const MSG: Record<string, string> = {
   notifications_saved: "Notification settings saved.",
   recipient_added: "Recipient added.",
   recipient_removed: "Recipient removed.",
+  test_sent: "Test email sent.",
+  eod_resent: "End-of-Day emails sent.",
   settings_saved: "Operating settings saved.",
   day_started: "Day started.",
   day_ended: "Day ended.",
@@ -111,6 +115,13 @@ const RERROR: Record<string, string> = {
   duplicate_email: "That address is already a recipient.",
   recipients_unavailable:
     "The recipient list couldn't be updated right now, so nothing was changed. Please try again.",
+  no_from_mailbox:
+    "No sending mailbox is set (or the settings couldn't be read). Set “Send from” under Notifications first.",
+  unknown_recipient: "Pick a recipient from the list — only addresses saved under Notifications can be used.",
+  no_recipients_selected: "Tick at least one recipient.",
+  bad_range: "Pick a start date that isn't in the future and a range of 1 to 7 days.",
+  no_days: "No ended days were found in that range.",
+  send_failed: "The email couldn't be sent.",
   user_error: "That action couldn't be completed.",
   error: "Something went wrong. Please try again.",
 };
@@ -125,6 +136,7 @@ const TABS = [
   { key: "locations", label: "Locations" },
   { key: "users", label: "Users" },
   { key: "notifications", label: "Notifications" },
+  { key: "eod", label: "EOD Emails" },
   { key: "maintenance", label: "Maintenance" },
   { key: "events", label: "Event Log" },
 ] as const;
@@ -210,7 +222,7 @@ export default async function AdminCenterPage({
           </div>
         ) : (
           <>
-            {msg && <Banner tone="ok">{MSG[msg] ?? "Saved."}</Banner>}
+            {msg && <Banner tone="ok">{(!rerror && rmsg) || MSG[msg] || "Saved."}</Banner>}
             {rerror && (
               <Banner tone="error">
                 {rmsg ?? RERROR[rerror] ?? "Something went wrong."}
@@ -322,6 +334,8 @@ async function AdminWorkspace({
         <LocationsTab outlets={outlets} />
       ) : tab === "notifications" ? (
         <NotificationsTab />
+      ) : tab === "eod" ? (
+        <EodEmailsTab outlets={outlets} />
       ) : tab === "users" ? (
         <UsersTab />
       ) : tab === "maintenance" ? (
@@ -1116,6 +1130,126 @@ async function NotificationsTab() {
             Leave the sending mailbox blank, or remove every recipient, to pause all
             emails. Sending requires the one-time Mail.Send setup (see
             docs/email-setup.md).
+          </p>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+async function EodEmailsTab({ outlets }: { outlets: Outlet[] }) {
+  const s = await getNotificationSettings();
+  const recipients = recipientList(s.recipientsRaw);
+  const today = etDateString();
+  const [y, m, d] = today.split("-").map(Number);
+  const weekAgo = new Date(Date.UTC(y, m - 1, d - 6)).toISOString().slice(0, 10);
+  const muted = { color: "rgba(226,235,245,0.72)" };
+
+  const notReady = !s.fromMailbox || recipients.length === 0;
+
+  return (
+    <div className="space-y-6">
+      {notReady && (
+        <div
+          className="rounded-xl px-4 py-3 text-sm"
+          style={{ background: "var(--tone-warn-bg)", border: "1px solid var(--tone-warn-border)", color: "var(--tone-warn-text)" }}
+        >
+          {!s.fromMailbox ? "No “Send from” mailbox is set." : "No recipients are saved yet."} Set them under{" "}
+          <Link href="/admin?tab=notifications" style={{ textDecoration: "underline" }}>
+            Notifications
+          </Link>{" "}
+          first.
+        </div>
+      )}
+
+      <Card title="Send a test email">
+        <p className="mb-5 text-sm" style={muted}>
+          Sends a short test from{" "}
+          <strong style={{ color: "#ffffff" }}>{s.fromMailbox || "—"}</strong> using the same
+          connection as the End-of-Day email. You&apos;ll see Microsoft 365&apos;s answer at the top
+          of this page. Nothing else in the app changes.
+        </p>
+        <form action={sendTestEmailAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label className="block min-w-0 flex-1">
+            <span className="field-label">Send to</span>
+            <select name="to" className="field-input" required disabled={notReady}>
+              {recipients.map((r) => (
+                <option key={r.toLowerCase()} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </label>
+          <SubmitButton className="btn btn-primary btn-md" overlayLabel="Sending test email…" disabled={notReady}>
+            Send test email
+          </SubmitButton>
+        </form>
+      </Card>
+
+      <Card title="Resend End-of-Day emails">
+        <p className="mb-5 text-sm" style={muted}>
+          Rebuilds the End-of-Day email of every day that was ended in the range — the same
+          week-to-date report the store would have received that evening — and sends it to the
+          people you tick. The subject is marked “(resent)”. Days still open are skipped.
+        </p>
+        <form action={resendEndOfDayEmailsAction} className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Location">
+              <select name="outletId" className="field-input" defaultValue="all">
+                <option value="all">All locations</option>
+                {outlets.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Start date">
+              <input type="date" name="fromDate" defaultValue={weekAgo} max={today} required className="field-input" />
+            </Field>
+            <Field label="Range">
+              <select name="days" className="field-input" defaultValue="7">
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1 ? "1 day" : `${n} days`}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
+          <fieldset>
+            <legend className="field-label">Send to</legend>
+            {recipients.length === 0 ? (
+              <p className="text-sm" style={muted}>
+                No recipients saved yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {recipients.map((r) => (
+                  <label
+                    key={r.toLowerCase()}
+                    className="glass flex min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-sm"
+                    style={{ color: "#ffffff" }}
+                  >
+                    <input type="checkbox" name="to" value={r} defaultChecked />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {r.slice(0, r.lastIndexOf("@"))}
+                      <wbr />
+                      {r.slice(r.lastIndexOf("@"))}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </fieldset>
+
+          <SubmitButton className="btn btn-primary btn-md" overlayLabel="Sending End-of-Day emails…" disabled={notReady}>
+            Send End-of-Day emails
+          </SubmitButton>
+          <p className="text-xs" style={{ color: "rgba(226,235,245,0.66)" }}>
+            One email per ended day and location, up to 7 days at a time. This doesn&apos;t change
+            any records or tonight&apos;s normal End-of-Day email.
           </p>
         </form>
       </Card>

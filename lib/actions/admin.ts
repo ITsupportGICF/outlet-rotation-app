@@ -51,6 +51,7 @@ import {
   saveNotificationSettings,
   addNotificationRecipient,
   removeNotificationRecipient,
+  getNotificationSettings,
 } from "@/lib/graph/notifications";
 import {
   getOutletSettings,
@@ -63,19 +64,19 @@ import {
 } from "@/lib/graph/operating-days";
 import { createDayGoal, setDayGoals } from "@/lib/graph/operating-day-goals";
 import { listActiveCommodities } from "@/lib/graph/commodities";
+import { getEndOfDaySummary, buildEndOfDayEmail } from "@/lib/graph/day-summary";
 import {
-  getEndOfDaySummary,
-  buildEndOfDayEmailHtml,
-  buildWeeklyEndOfDayEmailHtml,
-  getWeekToDateReports,
-} from "@/lib/graph/day-summary";
+  RESEND_MAX_DAYS,
+  addDays,
+  describeSendError,
+  resendEndOfDayEmails,
+  sendTestEmail,
+} from "@/lib/graph/eod-email";
 import { appendEndOfDayLog } from "@/lib/graph/end-of-day-log";
 import {
   etDateString,
   etWallTimeToIso,
   parseTimeOfDay,
-  formatDateFriendly,
-  formatClockTime,
 } from "@/lib/time";
 
 async function requirePortalSession() {
@@ -1010,26 +1011,18 @@ export async function endDayAction(formData: FormData): Promise<void> {
   try {
     const summary = await getEndOfDaySummary(openDay.id);
     if (summary.found) {
-      const dateLabel = formatDateFriendly(summary.operatingDate);
-      const timeRange =
-        summary.startedAt && summary.endedAt
-          ? `${formatClockTime(summary.startedAt)} – ${formatClockTime(summary.endedAt)}`
-          : "";
       // Week to date: Monday's email holds Monday only; each later day adds
       // itself, so Friday's email holds Monday–Friday. Resets every Monday.
       // If the earlier days can't be read, fall back to today's report alone,
       // exactly as before — the email is never skipped because of this.
-      let emailBodyHtml = buildEndOfDayEmailHtml(summary, { dateLabel, timeRange });
-      try {
-        const week = await getWeekToDateReports(outletId, openDay.id, summary);
-        if (week.length > 1) emailBodyHtml = buildWeeklyEndOfDayEmailHtml(week);
-      } catch {
-        // Keep the single-day email.
-      }
+      // (Same builder as Admin Center → EOD Emails → Resend.)
+      const email = await buildEndOfDayEmail(outletId, openDay.id, summary);
+      const dateLabel = email.dateLabel;
+      const emailBodyHtml = email.html;
       await appendEndOfDayLog({
         outletName: summary.outletName,
         dateLabel,
-        subject: `End of Day — ${summary.outletName} — ${dateLabel}`,
+        subject: email.subject,
         totalRotations: summary.totalRotations,
         totalUnits: summary.totalUnits,
         goalsMet: summary.goalsMet,
@@ -1141,3 +1134,149 @@ export async function manualRotationAction(formData: FormData): Promise<void> {
   revalidateAll();
   redirect(adminUrl(outletId, { status: "manual_done", tab: "rotation" }));
 }
+
+// ---------------------------------------------------------------------------
+// Admin Center → EOD Emails: test email + resend past End-of-Day emails.
+// Both send directly (lib/graph/eod-email.ts) and never change End Day, the
+// notification settings or any rotation data.
+// ---------------------------------------------------------------------------
+
+function eodUrl(opts: { status?: string; rerror?: string; rmsg?: string }): string {
+  return adminUrl("", { ...opts, tab: "eod" });
+}
+
+/** Send one test email to one of the configured recipients. */
+export async function sendTestEmailAction(formData: FormData): Promise<void> {
+  const session = await requirePortalSession();
+  await requireAdminSession();
+  const to = String(formData.get("to") ?? "").trim();
+
+  let settings;
+  try {
+    settings = await getNotificationSettings();
+  } catch {
+    redirect(eodUrl({ rerror: "recipients_unavailable" }));
+  }
+  if (!settings.fromMailbox) redirect(eodUrl({ rerror: "no_from_mailbox" }));
+  if (!settings.recipients.some((r) => r.toLowerCase() === to.toLowerCase())) {
+    redirect(eodUrl({ rerror: "unknown_recipient" }));
+  }
+
+  let failure: string | null = null;
+  try {
+    await sendTestEmail({ fromMailbox: settings.fromMailbox, to, sentBy: session.email });
+  } catch (err) {
+    failure = describeSendError(err);
+  }
+
+  if (failure) {
+    console.error("[eod] test email not sent:", failure);
+    logEvent({
+      type: "Email Not Sent",
+      details: `Test email to ${to} was not sent. Microsoft 365 said: ${failure}`,
+    });
+    redirect(
+      eodUrl({
+        rerror: "send_failed",
+        rmsg: `The test email to ${to} was not sent. Microsoft 365 said: ${failure}`,
+      }),
+    );
+  }
+  logEvent({ type: "Test Email Sent", details: `To ${to}, from ${settings.fromMailbox}` });
+  redirect(
+    eodUrl({
+      status: "test_sent",
+      rmsg: `Microsoft 365 accepted the test email for ${to}. It should arrive within a few minutes — check Junk if it doesn't.`,
+    }),
+  );
+}
+
+/** Resend the End-of-Day emails of up to 7 past days to chosen recipients. */
+export async function resendEndOfDayEmailsAction(formData: FormData): Promise<void> {
+  await requirePortalSession();
+  await requireAdminSession();
+
+  const fromDate = String(formData.get("fromDate") ?? "");
+  const days = Number(formData.get("days") ?? 0);
+  const outlet = String(formData.get("outletId") ?? "all");
+  const picked = formData.getAll("to").map((v) => String(v).trim()).filter(Boolean);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !Number.isInteger(days) || days < 1 || days > RESEND_MAX_DAYS) {
+    redirect(eodUrl({ rerror: "bad_range" }));
+  }
+  const today = etDateString();
+  if (fromDate > today) redirect(eodUrl({ rerror: "bad_range" }));
+  const lastDate = addDays(fromDate, days - 1);
+  const toDate = lastDate > today ? today : lastDate;
+
+  let settings;
+  try {
+    settings = await getNotificationSettings();
+  } catch {
+    redirect(eodUrl({ rerror: "recipients_unavailable" }));
+  }
+  if (!settings.fromMailbox) redirect(eodUrl({ rerror: "no_from_mailbox" }));
+  // Only the configured recipients can be chosen — never a typed address.
+  const known = new Map(settings.recipients.map((r) => [r.toLowerCase(), r]));
+  const to = [...new Set(picked.map((p) => p.toLowerCase()))]
+    .map((k) => known.get(k))
+    .filter((v): v is string => Boolean(v));
+  if (to.length === 0) redirect(eodUrl({ rerror: "no_recipients_selected" }));
+
+  let result;
+  try {
+    result = await resendEndOfDayEmails({
+      fromMailbox: settings.fromMailbox,
+      to,
+      outletIds: outlet === "all" ? "all" : [outlet],
+      fromDate,
+      toDate,
+    });
+  } catch (err) {
+    redirect(eodUrl({ rerror: "send_failed", rmsg: `Nothing was sent: ${describeSendError(err)}` }));
+  }
+
+  const rangeLabel = fromDate === toDate ? fromDate : `${fromDate} to ${toDate}`;
+  const who = to.length === 1 ? to[0] : `${to.length} recipients`;
+
+  if (result.sent.length > 0) {
+    logEvent({
+      type: "End-of-Day Email Resent",
+      details: `${result.sent.length} email(s) for ${rangeLabel} to ${to.join(", ")}: ${result.sent
+        .map((s) => `${s.outlet} ${s.date}`)
+        .join(", ")}`,
+    });
+  }
+  for (const f of result.failed) {
+    console.error("[eod] resend failed:", f.outlet, f.date, f.reason);
+    logEvent({
+      type: "Email Not Sent",
+      outlet: f.outlet,
+      details: `End of Day email for ${f.date} (resend) was not sent. Microsoft 365 said: ${f.reason}`,
+    });
+  }
+
+  if (result.found === 0) {
+    redirect(eodUrl({ rerror: "no_days", rmsg: `No ended days were found for ${rangeLabel}.` }));
+  }
+  if (result.failed.length > 0) {
+    redirect(
+      eodUrl({
+        rerror: "send_failed",
+        rmsg: `${result.sent.length} of ${result.found} End-of-Day emails sent. Not sent: ${result.failed
+          .map((f) => `${f.outlet} ${f.date}`)
+          .join(", ")}. Microsoft 365 said: ${result.failed[0].reason}`,
+      }),
+    );
+  }
+  redirect(
+    eodUrl({
+      status: "eod_resent",
+      rmsg:
+        result.sent.length === 1
+          ? `Microsoft 365 accepted the End-of-Day email (${result.sent[0].outlet}, ${rangeLabel}) for ${who}.`
+          : `Microsoft 365 accepted all ${result.sent.length} End-of-Day emails (${rangeLabel}) for ${who}.`,
+    }),
+  );
+}
+
